@@ -1,0 +1,1787 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Спецификация · договорной реестр</title>
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Roboto', Arial, sans-serif; background: #eef2f5; padding: 30px 20px; display: flex; justify-content: center; }
+        .sheet-wrapper { max-width: 100%; width: 100%; background: white; border-radius: 16px; box-shadow: 0 8px 20px rgba(0,0,0,0.08); padding: 16px; }
+        .sheet-title { font-size: 20px; font-weight: 500; color: #1e4620; margin-bottom: 18px; padding-bottom: 8px; border-bottom: 2px solid #cfe3cf; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+        .toolbar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+        .toolbar button { background: #356854; border: none; color: white; padding: 6px 14px; border-radius: 20px; font-size: 12px; cursor: pointer; }
+        .toolbar button:hover { background: #2a5342; }
+        .toolbar span { font-size: 12px; color: #4a6741; background: #eef5ea; padding: 4px 12px; border-radius: 20px; }
+        .filter-row { display: flex; align-items: center; gap: 10px; margin-bottom: 15px; flex-wrap: wrap; }
+        .filter-row label { font-size: 13px; color: #1e4620; font-weight: 500; }
+        .filter-row select { background: #eef2f5; border: 1px solid #bcd0bc; color: #2a5a46; padding: 6px 12px; border-radius: 20px; font-size: 13px; cursor: pointer; }
+        .pagination { display: flex; justify-content: center; align-items: center; gap: 15px; margin-top: 20px; padding-top: 15px; border-top: 1px solid #dce5dc; flex-wrap: wrap; }
+        .pagination button { background: #eef2f5; border: 1px solid #bcd0bc; padding: 6px 14px; border-radius: 20px; cursor: pointer; font-size: 13px; }
+        .pagination button:hover { background: #d4e2d4; }
+        .pagination span { font-size: 14px; color: #2a5a46; }
+        .pagination select { background: #eef2f5; border: 1px solid #bcd0bc; color: #2a5a46; padding: 6px 12px; border-radius: 20px; font-size: 13px; cursor: pointer; }
+        .editable-table { border-collapse: collapse; width: 100%; font-size: 13px; overflow-x: auto; display: block; }
+        .editable-table th, .editable-table td { border: 1px solid #dce5dc; padding: 8px 12px; vertical-align: middle; white-space: nowrap; }
+        .editable-table thead th { background-color: #356854; color: white; }
+        .editable-table tbody tr:nth-child(odd) { background-color: #ffffff; }
+        .editable-table tbody tr:nth-child(even) { background-color: #f6f8f9; }
+        .editable-table td { cursor: default; }
+        .editable-table td:hover { background-color: #e8f0e8; }
+        .editable-table td.editing { background-color: #fff9c4; padding: 0; }
+        .editable-table td.editing input, .editable-table td.editing select { width: 100%; min-width: 120px; border: none; background: transparent; padding: 7px 11px; font-size: 13px; outline: none; }
+        
+        .editable-table td.numeric-cell,
+        .editable-table th.numeric-header {
+            text-align: right;
+        }
+        
+        .stage-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 16px;
+            font-size: 11px;
+            font-weight: 500;
+            text-align: center;
+            min-width: 130px;
+            white-space: nowrap;
+        }
+        .stage-НА_ПОДПИСАНИИ { background: #FFF3E0; color: #E65100; border: 1px solid #FFB74D; }
+        .stage-ОЖИДАЕТ_ЗАЯВКУ { background: #E3F2FD; color: #1565C0; border: 1px solid #90CAF9; }
+        .stage-КОМПЛЕКТАЦИЯ { background: #F3E5F5; color: #6A1B9A; border: 1px solid #CE93D8; }
+        .stage-ИДЕТ_ДОСТАВКА { background: #E0F2F1; color: #00695C; border: 1px solid #80CBC4; }
+        .stage-ОЖИДАЕТ_ОПЛАТЫ { background: #FFF9C4; color: #F57F17; border: 1px solid #FFF176; }
+        .stage-ЗАВЕРШЕНО { background: #E8F5E9; color: #2E7D32; border: 1px solid #A5D6A7; }
+        
+        .recordtype-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 16px;
+            font-size: 11px;
+            font-weight: 500;
+            text-align: center;
+            min-width: 100px;
+            white-space: nowrap;
+        }
+        .recordtype-ДОГОВОР { background: #E8EAF6; color: #283593; border: 1px solid #9FA8DA; }
+        .recordtype-ЗАЯВКА { background: #FCE4EC; color: #880E4F; border: 1px solid #F48FB1; }
+        
+        .delete-btn { background: none; border: none; cursor: pointer; font-size: 16px; color: #b33; padding: 4px 8px; border-radius: 20px; }
+        .delete-btn:hover { background-color: #ffe0e0; color: #d00; }
+        .spec-btn { background: #356854; border: none; color: white; padding: 4px 10px; border-radius: 16px; cursor: pointer; font-size: 11px; }
+        .footer-note { margin-top: 20px; font-size: 12px; color: #5f6368; text-align: right; }
+        .record-counter { font-size: 12px; color: #2a5a46; margin-top: 8px; text-align: center; }
+        
+        .modal { display: none; position: fixed; z-index: 1000; left: 0; top: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.5); overflow: auto; }
+        .modal-content { background-color: white; margin: 30px auto; padding: 20px; width: 95%; max-width: 1400px; border-radius: 16px; position: relative; }
+        .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; padding-bottom: 10px; border-bottom: 2px solid #cfe3cf; }
+        .modal-header h2 { color: #1e4620; font-size: 18px; }
+        .close-modal { background: none; border: none; font-size: 28px; cursor: pointer; color: #5f6368; }
+        .close-modal:hover { color: #b33; }
+        .modal-toolbar { margin-bottom: 15px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+        .modal-toolbar button { background: #356854; border: none; color: white; padding: 4px 12px; border-radius: 16px; cursor: pointer; font-size: 11px; }
+        
+        .stage-stats-modal { display: none; position: fixed; z-index: 1002; left: 0; top: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.5); overflow: auto; }
+        .stage-stats-modal-content { background-color: white; margin: 50px auto; padding: 20px; width: 90%; max-width: 800px; border-radius: 16px; position: relative; }
+        .stage-stats-modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; padding-bottom: 10px; border-bottom: 2px solid #cfe3cf; }
+        .stage-stats-modal-header h2 { color: #1e4620; font-size: 18px; }
+        .close-stage-stats-modal { background: none; border: none; font-size: 28px; cursor: pointer; color: #5f6368; }
+        .close-stage-stats-modal:hover { color: #b33; }
+        .stage-stats-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+        .stage-stats-table th, .stage-stats-table td { border: 1px solid #dce5dc; padding: 8px 10px; text-align: left; }
+        .stage-stats-table th { background-color: #356854; color: white; }
+        .stage-stats-table td.number { text-align: right; }
+        .stage-stats-table tr.total-row { background-color: #e8f0e8; font-weight: bold; }
+        .date-filter { display: flex; gap: 15px; align-items: center; margin-bottom: 20px; flex-wrap: wrap; }
+        .date-filter label { font-size: 13px; color: #1e4620; font-weight: 500; }
+        .date-filter input { padding: 6px 10px; border: 1px solid #bcd0bc; border-radius: 20px; font-size: 13px; }
+        
+        .all-contracts-stats-modal { display: none; position: fixed; z-index: 1003; left: 0; top: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.5); overflow: auto; }
+        .all-contracts-stats-modal-content { background-color: white; margin: 30px auto; padding: 20px; width: 95%; max-width: 1400px; border-radius: 16px; position: relative; }
+        .all-contracts-stats-modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; padding-bottom: 10px; border-bottom: 2px solid #cfe3cf; }
+        .all-contracts-stats-modal-header h2 { color: #1e4620; font-size: 18px; }
+        .close-all-contracts-stats-modal { background: none; border: none; font-size: 28px; cursor: pointer; color: #5f6368; }
+        .close-all-contracts-stats-modal:hover { color: #b33; }
+        
+        .financial-report-modal { display: none; position: fixed; z-index: 1004; left: 0; top: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.5); overflow: auto; }
+        .financial-report-modal-content { background-color: white; margin: 30px auto; padding: 20px; width: 90%; max-width: 900px; border-radius: 16px; position: relative; max-height: 85vh; overflow-y: auto; }
+        .financial-report-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; padding-bottom: 10px; border-bottom: 2px solid #cfe3cf; }
+        .financial-report-header h2 { color: #1e4620; font-size: 18px; }
+        .close-financial-report { background: none; border: none; font-size: 28px; cursor: pointer; color: #5f6368; }
+        .close-financial-report:hover { color: #b33; }
+        .financial-table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 15px; }
+        .financial-table th, .financial-table td { border: 1px solid #dce5dc; padding: 8px 10px; text-align: left; }
+        .financial-table th { background-color: #356854; color: white; }
+        .financial-table td.number { text-align: right; }
+        .financial-table tr.total-row { background-color: #e8f0e8; font-weight: bold; }
+        
+        .hierarchy-row { cursor: pointer; user-select: none; }
+        .hierarchy-row td:first-child { font-weight: 500; }
+        .hierarchy-row:hover { background-color: #f0f7f0 !important; }
+        .level-0 { padding-left: 10px; }
+        .level-1 { padding-left: 30px; }
+        .level-2 { padding-left: 50px; }
+        .level-3 { padding-left: 70px; }
+        .level-category { padding-left: 90px; }
+        .toggle-icon { display: inline-block; width: 16px; margin-right: 8px; font-size: 12px; }
+        
+        .stats-modal { display: none; position: fixed; z-index: 1001; left: 0; top: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.5); overflow: auto; }
+        .stats-modal-content { background-color: white; margin: 30px auto; padding: 20px; width: 95%; max-width: 1400px; border-radius: 16px; position: relative; }
+        .stats-modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; padding-bottom: 10px; border-bottom: 2px solid #cfe3cf; }
+        .stats-modal-header h2 { color: #1e4620; font-size: 18px; }
+        .close-stats-modal { background: none; border: none; font-size: 28px; cursor: pointer; color: #5f6368; }
+        .close-stats-modal:hover { color: #b33; }
+        .stats-container { display: flex; flex-wrap: wrap; gap: 20px; justify-content: center; align-items: flex-start; }
+        .stats-table-wrapper { flex: 1; min-width: 280px; max-width: 32%; background: #f8f9fc; border-radius: 12px; padding: 10px; }
+        .stats-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+        .stats-table th, .stats-table td { border: 1px solid #dce5dc; padding: 6px 8px; text-align: left; }
+        .stats-table th { background-color: #e8f0e8; color: #1e4620; }
+        .stats-table td.number { text-align: right; }
+        .stats-table tr.total-row { background-color: #e8f0e8; font-weight: bold; }
+        
+        .sub-table-container { overflow-x: auto; max-height: 400px; margin-top: 15px; }
+        .sub-table { border-collapse: collapse; width: 100%; font-size: 12px; }
+        .sub-table th, .sub-table td { border: 1px solid #dce5dc; padding: 6px 10px; white-space: nowrap; }
+        .sub-table th { background-color: #356854; color: white; }
+        .sub-pagination { display: flex; justify-content: center; align-items: center; gap: 12px; margin-top: 15px; padding-top: 10px; }
+        .sub-delete-btn { background: none; border: none; cursor: pointer; font-size: 16px; color: #b33; }
+        .sub-delete-btn:hover { color: #d00; }
+        .sub-cell.editing-sub { background-color: #fff9c4; padding: 0; }
+        .sub-cell.editing-sub input, .sub-cell.editing-sub select { width: 100%; min-width: 100px; border: none; background: transparent; padding: 5px 8px; font-size: 12px; outline: none; }
+        .numeric { text-align: right; }
+        
+        .mapping-dialog { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: white; padding: 20px; border-radius: 16px; box-shadow: 0 8px 30px rgba(0,0,0,0.3); z-index: 2000; width: 500px; max-width: 90%; }
+        .mapping-dialog h3 { margin-bottom: 15px; color: #1e4620; }
+        .mapping-dialog select { width: 100%; padding: 6px; margin: 5px 0 15px 0; }
+        .mapping-dialog button { margin-top: 10px; padding: 8px 16px; background: #356854; color: white; border: none; border-radius: 8px; cursor: pointer; }
+        .mapping-dialog button:hover { background: #2a5342; }
+        .overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1999; }
+        .categories-modal, .suppliers-modal { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: white; padding: 20px; border-radius: 16px; box-shadow: 0 8px 30px rgba(0,0,0,0.3); z-index: 2000; width: 500px; max-width: 90%; max-height: 80%; overflow: auto; }
+        .categories-modal h3, .suppliers-modal h3 { margin-bottom: 15px; color: #1e4620; }
+        .categories-modal .add-cat, .suppliers-modal .add-supplier { display: flex; gap: 10px; margin-bottom: 20px; }
+        .categories-modal .add-cat input, .suppliers-modal .add-supplier input { flex: 1; padding: 8px; border: 1px solid #dce5dc; border-radius: 8px; }
+        .categories-modal .add-cat button, .suppliers-modal .add-supplier button { padding: 8px 16px; background: #356854; color: white; border: none; border-radius: 8px; cursor: pointer; }
+        .list-container { list-style: none; margin-top: 10px; }
+        .list-container li { display: flex; justify-content: space-between; align-items: center; padding: 8px; border-bottom: 1px solid #dce5dc; }
+        .list-container li span { flex: 1; }
+        .list-container li button { background: none; border: none; cursor: pointer; font-size: 18px; padding: 0 8px; color: #b33; }
+        .list-container li button:hover { color: #d00; }
+        .close-dialog-btn { margin-top: 15px; padding: 8px 16px; background: #9e9e9e; color: white; border: none; border-radius: 8px; cursor: pointer; float: right; }
+        .close-dialog-btn:hover { background: #757575; }
+    </style>
+</head>
+<body>
+<div class="sheet-wrapper">
+    <div class="sheet-title">
+        <span>Спецификация · договорной реестр</span>
+        <div class="toolbar">
+            <span>✏️ Двойной щелчок — редактирование</span>
+            <button id="addRowBtn">➕ Добавить запись</button>
+            <button id="importMainExcelBtn">📂 Импорт в основную</button>
+            <button id="exportBtn">📎 Экспорт CSV</button>
+            <button id="backupBtn">💾 Сохранить БД</button>
+            <button id="restoreBtn">📂 Загрузить БД</button>
+            <button id="resetBtn">⟳ Сбросить все</button>
+            <button id="showStageStatsBtn">📊 Статистика по этапу</button>
+            <button id="showAllContractsStatsBtn">📊 Статистика по всем договорам</button>
+            <button id="showFinancialReportBtn">💰 Финансовый отчет</button>
+        </div>
+    </div>
+    
+    <div class="filter-row">
+        <label>Фильтр по этапу:</label>
+        <select id="stageFilter">
+            <option value="all">Все</option>
+            <option value="НА ПОДПИСАНИИ">НА ПОДПИСАНИИ</option>
+            <option value="ОЖИДАЕТ ЗАЯВКУ">ОЖИДАЕТ ЗАЯВКУ</option>
+            <option value="КОМПЛЕКТАЦИЯ">КОМПЛЕКТАЦИЯ</option>
+            <option value="ИДЕТ ДОСТАВКА">ИДЕТ ДОСТАВКА</option>
+            <option value="ОЖИДАЕТ ОПЛАТЫ">ОЖИДАЕТ ОПЛАТЫ</option>
+            <option value="ЗАВЕРШЕНО">ЗАВЕРШЕНО</option>
+        </select>
+    </div>
+    
+    <!-- ОСНОВНАЯ ТАБЛИЦА -->
+    <div style="overflow-x: auto;">
+        <table class="editable-table" id="dataTable">
+            <thead><tr>
+                <th>Дата</th><th>Номер ЕИС</th><th>Номер договора</th><th>Регион заказчика</th><th>Заказчик</th>
+                <th class="numeric-header">Начальная цена</th><th class="numeric-header">Цена договора</th><th class="numeric-header">Расходы в НУ</th>
+                <th class="numeric-header">Не учитываемые в НУ</th><th class="numeric-header">Налог</th><th class="numeric-header">Прибыль от продаж</th><th class="numeric-header">Рентабельность, %</th>
+                <th>Оплата</th><th>Дни</th><th>Этап</th><th>Тип записи</th>
+                <th style="width:60px">Удалить</th><th style="width:100px">Спецификация</th>
+            </tr>
+            </thead>
+            <tbody id="tableBody"></tbody>
+        </table>
+    </div>
+    <div class="pagination">
+        <button id="prevPageBtn">◀ Назад</button><span id="pageInfo">Страница 1</span><button id="nextPageBtn">Вперёд ▶</button>
+        <select id="rowsPerPageSelect"><option value="10">10 строк</option><option value="20">20 строк</option><option value="30">30 строк</option><option value="100">100 строк</option></select>
+    </div>
+    <div class="record-counter" id="recordCounter"></div>
+    <div class="footer-note">📋 Двойной клик — редактирование. Кнопка «Спецификация» — подтаблица. 💾 Сохраните БД для резервной копии.</div>
+</div>
+
+<!-- МОДАЛЬНОЕ ОКНО ФИНАНСОВОГО ОТЧЕТА (с добавленным фильтром по типу записи) -->
+<div id="financialReportModal" class="financial-report-modal">
+    <div class="financial-report-modal-content">
+        <div class="financial-report-header">
+            <h2>Финансовый отчет</h2>
+            <button class="close-financial-report" id="closeFinancialReportBtn">&times;</button>
+        </div>
+        <div class="date-filter">
+            <label>Этап:</label>
+            <select id="financialStageFilter">
+                <option value="all">Все</option>
+                <option value="НА ПОДПИСАНИИ">НА ПОДПИСАНИИ</option>
+                <option value="ОЖИДАЕТ ЗАЯВКУ">ОЖИДАЕТ ЗАЯВКУ</option>
+                <option value="КОМПЛЕКТАЦИЯ">КОМПЛЕКТАЦИЯ</option>
+                <option value="ИДЕТ ДОСТАВКА">ИДЕТ ДОСТАВКА</option>
+                <option value="ОЖИДАЕТ ОПЛАТЫ">ОЖИДАЕТ ОПЛАТЫ</option>
+                <option value="ЗАВЕРШЕНО">ЗАВЕРШЕНО</option>
+            </select>
+        </div>
+        <!-- НОВЫЙ ФИЛЬТР ПО ТИПУ ЗАПИСИ -->
+        <div class="date-filter">
+            <label>Тип записи:</label>
+            <select id="financialRecordTypeFilter">
+                <option value="all">Все</option>
+                <option value="ДОГОВОР">ДОГОВОР</option>
+                <option value="ЗАЯВКА">ЗАЯВКА</option>
+            </select>
+        </div>
+        <div class="date-filter">
+            <label>Период (по дате договора):</label>
+            <input type="date" id="financialDateFrom" placeholder="Дата от">
+            <input type="date" id="financialDateTo" placeholder="Дата до">
+            <button id="applyFinancialFilterBtn" style="background:#356854; color:white; border:none; padding:6px 14px; border-radius:20px; cursor:pointer;">Применить</button>
+            <button id="exportFinancialReportBtn" style="background:#356854; color:white; border:none; padding:6px 14px; border-radius:20px; cursor:pointer;">📎 Выгрузить в Excel</button>
+        </div>
+        <div style="overflow-x: auto;">
+            <table class="financial-table" id="financialReportTable">
+                <thead><tr><th>Показатель</th><th>Сумма, руб.</th><th>% от цены договора</th></tr></thead>
+                <tbody id="financialReportBody"></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div id="stageStatsModal" class="stage-stats-modal">
+    <div class="stage-stats-modal-content">
+        <div class="stage-stats-modal-header">
+            <h2>Статистика по этапу</h2>
+            <button class="close-stage-stats-modal" id="closeStageStatsBtn">&times;</button>
+        </div>
+        <div class="date-filter">
+            <label>Период (по дате договора):</label>
+            <input type="date" id="dateFrom" placeholder="Дата от">
+            <input type="date" id="dateTo" placeholder="Дата до">
+            <button id="applyDateFilterBtn" style="background:#356854; color:white; border:none; padding:6px 14px; border-radius:20px; cursor:pointer;">Применить</button>
+            <button id="exportStageStatsBtn" style="background:#356854; color:white; border:none; padding:6px 14px; border-radius:20px; cursor:pointer;">📎 Выгрузить в Excel</button>
+        </div>
+        <div style="overflow-x: auto;">
+            <table class="stage-stats-table" id="stageStatsTable">
+                <thead><tr><th>Этап</th><th>Количество записей</th><th>Общая сумма (цена договора)</th></tr></thead>
+                <tbody id="stageStatsBody"></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div id="allContractsStatsModal" class="all-contracts-stats-modal">
+    <div class="all-contracts-stats-modal-content">
+        <div class="all-contracts-stats-modal-header"><h2>Статистика по всем договорам</h2><button class="close-all-contracts-stats-modal" id="closeAllContractsStatsBtn">&times;</button></div>
+        <div id="allContractsStatsContainer" class="stats-container"></div>
+    </div>
+</div>
+
+<div id="specModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header"><h2 id="modalTitle">Спецификация</h2><button class="close-modal" id="closeModalBtn">&times;</button></div>
+        <div class="modal-toolbar">
+            <button id="addSubRowBtn">➕ Добавить позицию</button>
+            <button id="importExcelBtn">📂 Импорт из Excel</button>
+            <button id="manageCategoriesBtn">📁 Управление категориями</button>
+            <button id="manageSuppliersBtn">📁 Управление поставщиками</button>
+            <button id="showStatsBtn">📊 Статистика</button>
+            <select id="subRowsPerPage"><option value="10">10 строк</option><option value="20">20 строк</option><option value="30">30 строк</option><option value="100">100 строк</option></select>
+        </div>
+        <div class="sub-table-container">
+            <table class="sub-table" id="subTable">
+                <thead><tr><th>№</th><th>Товар, работа, услуга</th><th>Ед. изм.</th><th>Кол-во</th><th>Цена</th><th>Сумма</th><th>Поставщик</th><th>Номенклатура</th><th>Категория</th><th>Учет в НУ</th><th style="width:50px">Удалить</th></tr></thead>
+                <tbody id="subTableBody"></tbody>
+            </table>
+        </div>
+        <div class="sub-pagination"><button id="subPrevBtn">◀ Назад</button><span id="subPageInfo">Страница 1</span><button id="subNextBtn">Вперёд ▶</button></div>
+    </div>
+</div>
+
+<div id="statsModal" class="stats-modal">
+    <div class="stats-modal-content">
+        <div class="stats-modal-header"><h2>Статистика спецификации</h2><button class="close-stats-modal" id="closeStatsBtn">&times;</button></div>
+        <div id="statsContainer" class="stats-container"></div>
+    </div>
+</div>
+
+<script>
+(function(){
+    let allRecords = [], currentPage = 1, rowsPerPage = 10, activeCell = null;
+    let currentFilter = 'all';
+    let filteredRecords = [];
+    
+    const tbody = document.getElementById('tableBody');
+    const rowsPerPageSelect = document.getElementById('rowsPerPageSelect');
+    const prevBtn = document.getElementById('prevPageBtn'), nextBtn = document.getElementById('nextPageBtn');
+    const pageInfoSpan = document.getElementById('pageInfo'), recordCounterSpan = document.getElementById('recordCounter');
+    const stageFilter = document.getElementById('stageFilter');
+    const showStageStatsBtn = document.getElementById('showStageStatsBtn');
+    const showAllContractsStatsBtn = document.getElementById('showAllContractsStatsBtn');
+    const showFinancialReportBtn = document.getElementById('showFinancialReportBtn');
+    const stageStatsModal = document.getElementById('stageStatsModal');
+    const closeStageStatsBtn = document.getElementById('closeStageStatsBtn');
+    const stageStatsBody = document.getElementById('stageStatsBody');
+    const dateFromInput = document.getElementById('dateFrom');
+    const dateToInput = document.getElementById('dateTo');
+    const applyDateFilterBtn = document.getElementById('applyDateFilterBtn');
+    const exportStageStatsBtn = document.getElementById('exportStageStatsBtn');
+    const allContractsStatsModal = document.getElementById('allContractsStatsModal');
+    const closeAllContractsStatsBtn = document.getElementById('closeAllContractsStatsBtn');
+    
+    const financialReportModal = document.getElementById('financialReportModal');
+    const closeFinancialReportBtn = document.getElementById('closeFinancialReportBtn');
+    const financialStageFilter = document.getElementById('financialStageFilter');
+    const financialDateFrom = document.getElementById('financialDateFrom');
+    const financialDateTo = document.getElementById('financialDateTo');
+    const applyFinancialFilterBtn = document.getElementById('applyFinancialFilterBtn');
+    const exportFinancialReportBtn = document.getElementById('exportFinancialReportBtn');
+    const financialReportBody = document.getElementById('financialReportBody');
+    
+    // НОВЫЙ ФИЛЬТР ПО ТИПУ ЗАПИСИ
+    const financialRecordTypeFilter = document.getElementById('financialRecordTypeFilter');
+    
+    let currentDateFrom = '';
+    let currentDateTo = '';
+    let currentFinancialStage = 'all';
+    let currentFinancialRecordType = 'all';
+    let currentFinancialDateFrom = '';
+    let currentFinancialDateTo = '';
+    
+    const STAGE_OPTIONS = ['НА ПОДПИСАНИИ','ОЖИДАЕТ ЗАЯВКУ','КОМПЛЕКТАЦИЯ','ИДЕТ ДОСТАВКА','ОЖИДАЕТ ОПЛАТЫ','ЗАВЕРШЕНО'];
+    const TYPE_OPTIONS = ['ДОГОВОР','ЗАЯВКА'];
+    const FIELD_NAMES = ['date','eis','contract','region','customer','startPrice','contractPrice','expensesNu','notInNu','tax','profit','profitability','payment','days','stage','recordType'];
+    const NUMERIC_FIELDS = ['startPrice', 'contractPrice', 'expensesNu', 'notInNu', 'tax', 'profit', 'profitability'];
+    
+    let subRecords = {};
+    
+    const NOM_OPTS = ['Товары', 'Работа', 'Услуги', 'Материалы', 'Оборудование'];
+    let categoriesList = [];
+    let suppliersList = [];
+    
+    function formatNumber(num, decimals = 2) {
+        if (num === undefined || num === null || num === '') return '';
+        let n = typeof num === 'number' ? num : parseNumberFromString(num);
+        if (isNaN(n)) return '';
+        return n.toLocaleString('ru-RU', { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+    }
+    
+    function getStageBadge(stage) {
+        if (!stage) return '';
+        const stageKey = stage.replace(/ /g, '_');
+        return `<span class="stage-badge stage-${stageKey}">${escapeHtml(stage)}</span>`;
+    }
+    
+    function getRecordTypeBadge(recordType) {
+        if (!recordType) return '';
+        const typeKey = recordType.replace(/ /g, '_');
+        return `<span class="recordtype-badge recordtype-${typeKey}">${escapeHtml(recordType)}</span>`;
+    }
+    
+    function applyFilter() {
+        if (currentFilter === 'all') {
+            filteredRecords = [...allRecords];
+        } else {
+            filteredRecords = allRecords.filter(rec => rec.stage === currentFilter);
+        }
+        currentPage = 1;
+        renderTable();
+    }
+    
+    function parseNumberFromString(str) {
+        if (!str || str === '') return 0;
+        let num = parseFloat(String(str).replace(/\s/g, '').replace(/,/g, '.'));
+        return isNaN(num) ? 0 : num;
+    }
+    
+    function parseDate(str) {
+        if (!str) return null;
+        let parts = str.split('.');
+        if (parts.length === 3) {
+            return new Date(parts[2], parts[1] - 1, parts[0]);
+        }
+        let date = new Date(str);
+        return isNaN(date.getTime()) ? null : date;
+    }
+    
+    function isDateInRange(dateStr, dateFrom, dateTo) {
+        let date = parseDate(dateStr);
+        if (!date) return true;
+        if (dateFrom && date < dateFrom) return false;
+        if (dateTo && date > dateTo) return false;
+        return true;
+    }
+    
+    function calculateTax(contractPrice, expensesNu) {
+        let price = parseNumberFromString(contractPrice);
+        let expenses = parseNumberFromString(expensesNu);
+        let tax = (price - expenses) * 0.15;
+        return tax < 0 ? 0 : tax;
+    }
+    
+    function calculateProfit(contractPrice, expensesNu, notInNu, tax) {
+        let price = parseNumberFromString(contractPrice);
+        let expenses = parseNumberFromString(expensesNu);
+        let notIn = parseNumberFromString(notInNu);
+        let taxVal = parseNumberFromString(tax);
+        return price - expenses - notIn - taxVal;
+    }
+    
+    function calculateProfitability(profit, contractPrice) {
+        let price = parseNumberFromString(contractPrice);
+        if (price === 0) return '—';
+        let prof = parseNumberFromString(profit);
+        let result = (prof / price) * 100;
+        return isNaN(result) ? '—' : result;
+    }
+    
+    function calculateDays(dateStr, paymentStr, stage) {
+        if (stage !== 'ЗАВЕРШЕНО') return '';
+        if (!dateStr || !paymentStr) return '';
+        let date = parseDate(dateStr);
+        let payment = parseDate(paymentStr);
+        if (!date || !payment) return '';
+        let diffTime = payment.getTime() - date.getTime();
+        let diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+        return diffDays >= 0 ? diffDays : '';
+    }
+    
+    function updateCalculationsForRecord(record) {
+        let tax = calculateTax(record.contractPrice, record.expensesNu);
+        let profit = calculateProfit(record.contractPrice, record.expensesNu, record.notInNu, formatNumber(tax, 2));
+        let profitability = calculateProfitability(profit, record.contractPrice);
+        let days = calculateDays(record.date, record.payment, record.stage);
+        
+        record.tax = formatNumber(tax, 2);
+        record.profit = formatNumber(profit, 2);
+        record.profitability = (typeof profitability === 'number') ? formatNumber(profitability, 2) : '—';
+        record.days = (days !== '') ? days.toString() : '';
+    }
+    
+    function updateAllCalculations() {
+        for (let record of allRecords) {
+            updateCalculationsForRecord(record);
+        }
+        saveToLocalStorage();
+    }
+    
+    // ========== РЕЗЕРВНОЕ КОПИРОВАНИЕ ==========
+    function backupData() {
+        const backup = {
+            version: '1.0',
+            timestamp: new Date().toISOString(),
+            allRecords: allRecords,
+            subRecords: subRecords,
+            categoriesList: categoriesList,
+            suppliersList: suppliersList
+        };
+        
+        const dataStr = JSON.stringify(backup, null, 2);
+        const blob = new Blob([dataStr], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `contracts_backup_${new Date().toISOString().slice(0,19).replace(/:/g, '-')}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+        alert('✅ База данных сохранена!');
+    }
+    
+    function restoreData() {
+        const input = document.createElement('input');
+        input.type = 'file';
+        input.accept = '.json';
+        input.onchange = async function(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            
+            try {
+                const text = await file.text();
+                const backup = JSON.parse(text);
+                
+                if (backup.allRecords && backup.subRecords !== undefined) {
+                    allRecords = backup.allRecords;
+                    subRecords = backup.subRecords || {};
+                    categoriesList = backup.categoriesList || [];
+                    suppliersList = backup.suppliersList || [];
+                    
+                    saveCategoriesToStorage();
+                    saveSuppliersToStorage();
+                    updateAllCalculations();
+                    saveToLocalStorage();
+                    applyFilter();
+                    
+                    alert(`✅ Восстановлено ${allRecords.length} записей и ${Object.keys(subRecords).length} спецификаций!`);
+                } else {
+                    alert('❌ Неверный формат файла резервной копии');
+                }
+            } catch (err) {
+                alert('❌ Ошибка при чтении файла: ' + err.message);
+            }
+        };
+        input.click();
+    }
+    
+    // ========== ФИНАНСОВЫЙ ОТЧЕТ (с фильтром по типу записи) ==========
+    let financialRowsCache = [];
+    
+    function renderFinancialReport() {
+        let stage = currentFinancialStage;
+        let recordType = currentFinancialRecordType;
+        let dateFrom = currentFinancialDateFrom ? parseDate(currentFinancialDateFrom) : null;
+        let dateTo = currentFinancialDateTo ? parseDate(currentFinancialDateTo) : null;
+        
+        let filteredRecordsLocal = allRecords.filter(rec => {
+            if (stage !== 'all' && rec.stage !== stage) return false;
+            if (recordType !== 'all' && rec.recordType !== recordType) return false;
+            if (!isDateInRange(rec.date, dateFrom, dateTo)) return false;
+            return true;
+        });
+        
+        let totalContractPrice = 0;
+        for (let rec of filteredRecordsLocal) {
+            totalContractPrice += parseNumberFromString(rec.contractPrice);
+        }
+        
+        let dataByAccNomCat = {};
+        
+        for (let rec of filteredRecordsLocal) {
+            let items = subRecords[rec.id] || [];
+            for (let item of items) {
+                let sum = parseNumberFromString(item.sum);
+                if (sum === 0) continue;
+                
+                let accounting = item.accounting || 'Нет';
+                let nomenclature = item.nomenclature || 'Товары';
+                let category = item.category || 'Без категории';
+                
+                if (!dataByAccNomCat[accounting]) dataByAccNomCat[accounting] = {};
+                if (!dataByAccNomCat[accounting][nomenclature]) dataByAccNomCat[accounting][nomenclature] = {};
+                if (!dataByAccNomCat[accounting][nomenclature][category]) dataByAccNomCat[accounting][nomenclature][category] = 0;
+                dataByAccNomCat[accounting][nomenclature][category] += sum;
+            }
+        }
+        
+        let sumInNuByNom = {};
+        let sumNotInNuByNom = {};
+        let totalInNu = 0;
+        let totalNotInNu = 0;
+        
+        for (let acc in dataByAccNomCat) {
+            for (let nom in dataByAccNomCat[acc]) {
+                let nomSum = 0;
+                for (let cat in dataByAccNomCat[acc][nom]) {
+                    nomSum += dataByAccNomCat[acc][nom][cat];
+                }
+                if (acc === 'Да') {
+                    sumInNuByNom[nom] = (sumInNuByNom[nom] || 0) + nomSum;
+                    totalInNu += nomSum;
+                } else {
+                    sumNotInNuByNom[nom] = (sumNotInNuByNom[nom] || 0) + nomSum;
+                    totalNotInNu += nomSum;
+                }
+            }
+        }
+        
+        let totalTax = 0;
+        for (let rec of filteredRecordsLocal) {
+            totalTax += parseNumberFromString(rec.tax);
+        }
+        
+        let totalProfit = 0;
+        for (let rec of filteredRecordsLocal) {
+            totalProfit += parseNumberFromString(rec.profit);
+        }
+        
+        let rows = [];
+        
+        rows.push({ id: 'contract_price', level: 0, name: '1. Цена договора', sum: totalContractPrice, percent: 100, hasChildren: false, parentId: null, collapsed: false });
+        
+        let hasExpenses = totalInNu > 0 || totalNotInNu > 0;
+        if (hasExpenses) {
+            let totalExpenses = totalInNu + totalNotInNu;
+            rows.push({ id: 'expenses', level: 0, name: '2. Расходы на продажу', sum: totalExpenses, percent: totalContractPrice > 0 ? (totalExpenses / totalContractPrice * 100) : 0, hasChildren: true, parentId: null, collapsed: true });
+            
+            if (totalInNu > 0) {
+                rows.push({ id: 'expenses_in_nu', level: 1, name: '2.1. Учитываемые в НУ', sum: totalInNu, percent: totalContractPrice > 0 ? (totalInNu / totalContractPrice * 100) : 0, hasChildren: true, parentId: 'expenses', collapsed: true });
+                
+                for (let nom of ['Товары', 'Работа', 'Услуги', 'Оборудование']) {
+                    let nomSum = sumInNuByNom[nom] || 0;
+                    if (nomSum > 0) {
+                        let nomId = `in_nu_${nom}`;
+                        let nomNum = { 'Товары': 1, 'Работа': 2, 'Услуги': 3, 'Оборудование': 4 }[nom];
+                        rows.push({ id: nomId, level: 2, name: `2.1.${nomNum}. ${nom}`, sum: nomSum, percent: totalContractPrice > 0 ? (nomSum / totalContractPrice * 100) : 0, hasChildren: true, parentId: 'expenses_in_nu', collapsed: true });
+                        
+                        let categories = dataByAccNomCat['Да']?.[nom] || {};
+                        for (let [cat, catSum] of Object.entries(categories)) {
+                            if (catSum > 0) {
+                                rows.push({ id: `${nomId}_${cat}`, level: 3, name: cat, sum: catSum, percent: totalContractPrice > 0 ? (catSum / totalContractPrice * 100) : 0, hasChildren: false, parentId: nomId, collapsed: false });
+                            }
+                        }
+                    }
+                }
+            }
+            
+            if (totalNotInNu > 0) {
+                rows.push({ id: 'expenses_not_in_nu', level: 1, name: '2.2. Не учитываемые в НУ', sum: totalNotInNu, percent: totalContractPrice > 0 ? (totalNotInNu / totalContractPrice * 100) : 0, hasChildren: true, parentId: 'expenses', collapsed: true });
+                
+                for (let nom of ['Товары', 'Работа', 'Услуги', 'Оборудование']) {
+                    let nomSum = sumNotInNuByNom[nom] || 0;
+                    if (nomSum > 0) {
+                        let nomId = `not_in_nu_${nom}`;
+                        let nomNum = { 'Товары': 1, 'Работа': 2, 'Услуги': 3, 'Оборудование': 4 }[nom];
+                        rows.push({ id: nomId, level: 2, name: `2.2.${nomNum}. ${nom}`, sum: nomSum, percent: totalContractPrice > 0 ? (nomSum / totalContractPrice * 100) : 0, hasChildren: true, parentId: 'expenses_not_in_nu', collapsed: true });
+                        
+                        let categories = dataByAccNomCat['Нет']?.[nom] || {};
+                        for (let [cat, catSum] of Object.entries(categories)) {
+                            if (catSum > 0) {
+                                rows.push({ id: `${nomId}_${cat}`, level: 3, name: cat, sum: catSum, percent: totalContractPrice > 0 ? (catSum / totalContractPrice * 100) : 0, hasChildren: false, parentId: nomId, collapsed: false });
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        
+        if (totalTax !== 0) {
+            rows.push({ id: 'tax', level: 0, name: '3. Налог', sum: totalTax, percent: totalContractPrice > 0 ? (totalTax / totalContractPrice * 100) : 0, hasChildren: false, parentId: null, collapsed: false });
+        }
+        
+        if (totalProfit !== 0) {
+            rows.push({ id: 'profit', level: 0, name: '4. Прибыль от продаж', sum: totalProfit, percent: totalContractPrice > 0 ? (totalProfit / totalContractPrice * 100) : 0, hasChildren: false, parentId: null, collapsed: false });
+        }
+        
+        for (let row of rows) {
+            let cached = financialRowsCache.find(r => r.id === row.id);
+            if (cached) row.collapsed = cached.collapsed;
+        }
+        
+        financialRowsCache = rows.map(r => ({ id: r.id, collapsed: r.collapsed }));
+        
+        let indentMap = {0: 'level-0', 1: 'level-1', 2: 'level-2', 3: 'level-category'};
+        
+        function renderRows(parentId) {
+            let result = '';
+            for (let row of rows) {
+                if (row.parentId === parentId) {
+                    let indentClass = indentMap[row.level] || 'level-3';
+                    let toggleIcon = row.hasChildren ? (row.collapsed ? '▶' : '▼') : '&nbsp;&nbsp;&nbsp;';
+                    let rowClass = row.hasChildren ? 'hierarchy-row' : '';
+                    
+                    result += `<tr class="${rowClass}" data-id="${row.id}" data-parent="${row.parentId || ''}" data-collapsed="${row.collapsed}">
+                        <td class="${indentClass}">
+                            <span class="toggle-icon">${toggleIcon}</span>
+                            ${escapeHtml(row.name)}
+                         </table>
+                        <td class="number">${formatNumber(row.sum, 2)}</td>
+                        <td class="number">${formatNumber(row.percent, 2)}%</td>
+                      </tr>`;
+                    
+                    if (!row.collapsed) {
+                        result += renderRows(row.id);
+                    }
+                }
+            }
+            return result;
+        }
+        
+        let html = renderRows(null);
+        
+        if (html === '' || (totalContractPrice === 0 && totalTax === 0 && totalProfit === 0)) {
+            html = '<tr><td colspan="3" style="text-align:center;">Нет данных за выбранный период</td></tr>';
+        }
+        
+        financialReportBody.innerHTML = html;
+        
+        document.querySelectorAll('#financialReportBody .hierarchy-row').forEach(row => {
+            row.removeEventListener('click', row._clickHandler);
+            let handler = function(e) {
+                e.stopPropagation();
+                let rowId = this.dataset.id;
+                let targetRow = rows.find(r => r.id === rowId);
+                if (targetRow && targetRow.hasChildren) {
+                    targetRow.collapsed = !targetRow.collapsed;
+                    let cached = financialRowsCache.find(r => r.id === rowId);
+                    if (cached) cached.collapsed = targetRow.collapsed;
+                    renderFinancialReport();
+                }
+            };
+            row.addEventListener('click', handler);
+            row._clickHandler = handler;
+        });
+    }
+    
+    function exportFinancialReportToExcel() {
+        let stage = currentFinancialStage;
+        let recordType = currentFinancialRecordType;
+        let dateFrom = currentFinancialDateFrom ? parseDate(currentFinancialDateFrom) : null;
+        let dateTo = currentFinancialDateTo ? parseDate(currentFinancialDateTo) : null;
+        
+        let filteredRecordsLocal = allRecords.filter(rec => {
+            if (stage !== 'all' && rec.stage !== stage) return false;
+            if (recordType !== 'all' && rec.recordType !== recordType) return false;
+            if (!isDateInRange(rec.date, dateFrom, dateTo)) return false;
+            return true;
+        });
+        
+        let data = [];
+        
+        let totalContractPrice = 0;
+        for (let rec of filteredRecordsLocal) {
+            totalContractPrice += parseNumberFromString(rec.contractPrice);
+        }
+        data.push({ Показатель: '1. Цена договора', 'Сумма, руб.': totalContractPrice, '% от цены договора': '100%' });
+        
+        let dataByAccNomCat = {};
+        for (let rec of filteredRecordsLocal) {
+            let items = subRecords[rec.id] || [];
+            for (let item of items) {
+                let sum = parseNumberFromString(item.sum);
+                if (sum === 0) continue;
+                let accounting = item.accounting || 'Нет';
+                let nomenclature = item.nomenclature || 'Товары';
+                let category = item.category || 'Без категории';
+                if (!dataByAccNomCat[accounting]) dataByAccNomCat[accounting] = {};
+                if (!dataByAccNomCat[accounting][nomenclature]) dataByAccNomCat[accounting][nomenclature] = {};
+                if (!dataByAccNomCat[accounting][nomenclature][category]) dataByAccNomCat[accounting][nomenclature][category] = 0;
+                dataByAccNomCat[accounting][nomenclature][category] += sum;
+            }
+        }
+        
+        let sumInNuByNom = {};
+        let sumNotInNuByNom = {};
+        let totalInNu = 0;
+        let totalNotInNu = 0;
+        
+        for (let acc in dataByAccNomCat) {
+            for (let nom in dataByAccNomCat[acc]) {
+                let nomSum = 0;
+                for (let cat in dataByAccNomCat[acc][nom]) {
+                    nomSum += dataByAccNomCat[acc][nom][cat];
+                }
+                if (acc === 'Да') {
+                    sumInNuByNom[nom] = (sumInNuByNom[nom] || 0) + nomSum;
+                    totalInNu += nomSum;
+                } else {
+                    sumNotInNuByNom[nom] = (sumNotInNuByNom[nom] || 0) + nomSum;
+                    totalNotInNu += nomSum;
+                }
+            }
+        }
+        
+        let hasExpenses = totalInNu > 0 || totalNotInNu > 0;
+        if (hasExpenses) {
+            let totalExpenses = totalInNu + totalNotInNu;
+            data.push({ Показатель: '2. Расходы на продажу', 'Сумма, руб.': totalExpenses, '% от цены договора': (totalContractPrice > 0 ? (totalExpenses / totalContractPrice * 100).toFixed(2) : '0.00') + '%' });
+            
+            if (totalInNu > 0) {
+                data.push({ Показатель: '  2.1. Учитываемые в НУ', 'Сумма, руб.': totalInNu, '% от цены договора': (totalContractPrice > 0 ? (totalInNu / totalContractPrice * 100).toFixed(2) : '0.00') + '%' });
+                for (let nom of ['Товары', 'Работа', 'Услуги', 'Оборудование']) {
+                    let nomSum = sumInNuByNom[nom] || 0;
+                    if (nomSum > 0) {
+                        let nomNum = { 'Товары': 1, 'Работа': 2, 'Услуги': 3, 'Оборудование': 4 }[nom];
+                        data.push({ Показатель: `    2.1.${nomNum}. ${nom}`, 'Сумма, руб.': nomSum, '% от цены договора': (totalContractPrice > 0 ? (nomSum / totalContractPrice * 100).toFixed(2) : '0.00') + '%' });
+                        let categories = dataByAccNomCat['Да']?.[nom] || {};
+                        for (let [cat, catSum] of Object.entries(categories)) {
+                            if (catSum > 0) {
+                                data.push({ Показатель: `        ${cat}`, 'Сумма, руб.': catSum, '% от цены договора': (totalContractPrice > 0 ? (catSum / totalContractPrice * 100).toFixed(2) : '0.00') + '%' });
+                            }
+                        }
+                    }
+                }
+            }
+            
+            if (totalNotInNu > 0) {
+                data.push({ Показатель: '  2.2. Не учитываемые в НУ', 'Сумма, руб.': totalNotInNu, '% от цены договора': (totalContractPrice > 0 ? (totalNotInNu / totalContractPrice * 100).toFixed(2) : '0.00') + '%' });
+                for (let nom of ['Товары', 'Работа', 'Услуги', 'Оборудование']) {
+                    let nomSum = sumNotInNuByNom[nom] || 0;
+                    if (nomSum > 0) {
+                        let nomNum = { 'Товары': 1, 'Работа': 2, 'Услуги': 3, 'Оборудование': 4 }[nom];
+                        data.push({ Показатель: `    2.2.${nomNum}. ${nom}`, 'Сумма, руб.': nomSum, '% от цены договора': (totalContractPrice > 0 ? (nomSum / totalContractPrice * 100).toFixed(2) : '0.00') + '%' });
+                        let categories = dataByAccNomCat['Нет']?.[nom] || {};
+                        for (let [cat, catSum] of Object.entries(categories)) {
+                            if (catSum > 0) {
+                                data.push({ Показатель: `        ${cat}`, 'Сумма, руб.': catSum, '% от цены договора': (totalContractPrice > 0 ? (catSum / totalContractPrice * 100).toFixed(2) : '0.00') + '%' });
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        
+        let totalTax = 0;
+        for (let rec of filteredRecordsLocal) {
+            totalTax += parseNumberFromString(rec.tax);
+        }
+        if (totalTax !== 0) {
+            data.push({ Показатель: '3. Налог', 'Сумма, руб.': totalTax, '% от цены договора': (totalContractPrice > 0 ? (totalTax / totalContractPrice * 100).toFixed(2) : '0.00') + '%' });
+        }
+        
+        let totalProfit = 0;
+        for (let rec of filteredRecordsLocal) {
+            totalProfit += parseNumberFromString(rec.profit);
+        }
+        if (totalProfit !== 0) {
+            data.push({ Показатель: '4. Прибыль от продаж', 'Сумма, руб.': totalProfit, '% от цены договора': (totalContractPrice > 0 ? (totalProfit / totalContractPrice * 100).toFixed(2) : '0.00') + '%' });
+        }
+        
+        let ws = XLSX.utils.json_to_sheet(data);
+        let wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, 'Финансовый отчет');
+        
+        let fileName = `финансовый_отчет`;
+        if (currentFinancialStage !== 'all') fileName += `_${currentFinancialStage}`;
+        if (currentFinancialRecordType !== 'all') fileName += `_${currentFinancialRecordType}`;
+        if (currentFinancialDateFrom) fileName += `_с_${currentFinancialDateFrom}`;
+        if (currentFinancialDateTo) fileName += `_по_${currentFinancialDateTo}`;
+        fileName += `.xlsx`;
+        
+        XLSX.writeFile(wb, fileName);
+    }
+    
+    function openFinancialReport() {
+        renderFinancialReport();
+        financialReportModal.style.display = 'block';
+    }
+    
+    function closeFinancialReport() {
+        financialReportModal.style.display = 'none';
+    }
+    
+    function applyFinancialFilter() {
+        currentFinancialStage = financialStageFilter.value;
+        currentFinancialRecordType = financialRecordTypeFilter ? financialRecordTypeFilter.value : 'all';
+        currentFinancialDateFrom = financialDateFrom.value;
+        currentFinancialDateTo = financialDateTo.value;
+        renderFinancialReport();
+    }
+    
+    function renderStageStats() {
+        let stats = {};
+        STAGE_OPTIONS.forEach(s => stats[s] = { count: 0, sum: 0 });
+        
+        let dateFrom = currentDateFrom ? parseDate(currentDateFrom) : null;
+        let dateTo = currentDateTo ? parseDate(currentDateTo) : null;
+        
+        for (let rec of allRecords) {
+            if (!isDateInRange(rec.date, dateFrom, dateTo)) continue;
+            let stage = rec.stage || 'Не указан';
+            let sum = parseNumberFromString(rec.contractPrice);
+            if (stats[stage]) {
+                stats[stage].count++;
+                stats[stage].sum += sum;
+            } else {
+                if (!stats[stage]) stats[stage] = { count: 0, sum: 0 };
+                stats[stage].count++;
+                stats[stage].sum += sum;
+            }
+        }
+        
+        let totalCount = 0, totalSum = 0;
+        let rows = '';
+        for (let [stage, data] of Object.entries(stats)) {
+            totalCount += data.count;
+            totalSum += data.sum;
+            rows += `<tr><td>${escapeHtml(stage)}</td><td class="number">${data.count}</td><td class="number">${formatNumber(data.sum, 2)}</td></tr>`;
+        }
+        rows += `<tr class="total-row"><td><strong>Всего</strong></td><td class="number"><strong>${totalCount}</strong></td><td class="number"><strong>${formatNumber(totalSum, 2)}</strong></td></tr>`;
+        stageStatsBody.innerHTML = rows;
+    }
+    
+    function exportStageStatsToExcel() {
+        let stats = {};
+        STAGE_OPTIONS.forEach(s => stats[s] = { count: 0, sum: 0 });
+        
+        let dateFrom = currentDateFrom ? parseDate(currentDateFrom) : null;
+        let dateTo = currentDateTo ? parseDate(currentDateTo) : null;
+        
+        for (let rec of allRecords) {
+            if (!isDateInRange(rec.date, dateFrom, dateTo)) continue;
+            let stage = rec.stage || 'Не указан';
+            let sum = parseNumberFromString(rec.contractPrice);
+            if (stats[stage]) {
+                stats[stage].count++;
+                stats[stage].sum += sum;
+            } else {
+                if (!stats[stage]) stats[stage] = { count: 0, sum: 0 };
+                stats[stage].count++;
+                stats[stage].sum += sum;
+            }
+        }
+        
+        let totalCount = 0, totalSum = 0;
+        let data = [];
+        for (let [stage, val] of Object.entries(stats)) {
+            totalCount += val.count;
+            totalSum += val.sum;
+            data.push({ Этап: stage, Количество: val.count, 'Общая сумма (цена договора)': val.sum });
+        }
+        data.push({ Этап: 'Всего', Количество: totalCount, 'Общая сумма (цена договора)': totalSum });
+        
+        let ws = XLSX.utils.json_to_sheet(data);
+        let wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, 'Статистика по этапу');
+        
+        let fileName = `статистика_по_этапу`;
+        if (currentDateFrom) fileName += `_с_${currentDateFrom}`;
+        if (currentDateTo) fileName += `_по_${currentDateTo}`;
+        fileName += `.xlsx`;
+        
+        XLSX.writeFile(wb, fileName);
+    }
+    
+    function openStageStatsModal() {
+        renderStageStats();
+        stageStatsModal.style.display = 'block';
+    }
+    
+    function closeStageStatsModal() {
+        stageStatsModal.style.display = 'none';
+    }
+    
+    function applyDateFilter() {
+        currentDateFrom = dateFromInput.value;
+        currentDateTo = dateToInput.value;
+        renderStageStats();
+    }
+    
+    function renderAllContractsStats() {
+        let nomStats = {};
+        let catStats = {};
+        let accStats = {};
+        
+        NOM_OPTS.forEach(n => nomStats[n] = { count: 0, sum: 0 });
+        
+        for (let record of allRecords) {
+            let items = subRecords[record.id] || [];
+            for (let item of items) {
+                let sum = parseNumberFromString(item.sum);
+                
+                let nom = item.nomenclature || '';
+                if (nomStats[nom]) {
+                    nomStats[nom].count++;
+                    nomStats[nom].sum += sum;
+                } else {
+                    if (!nomStats[nom]) nomStats[nom] = { count: 0, sum: 0 };
+                    nomStats[nom].count++;
+                    nomStats[nom].sum += sum;
+                }
+                
+                let cat = item.category || 'Не указана';
+                if (!catStats[cat]) catStats[cat] = { count: 0, sum: 0 };
+                catStats[cat].count++;
+                catStats[cat].sum += sum;
+                
+                let acc = item.accounting || 'Не указан';
+                if (!accStats[acc]) accStats[acc] = { count: 0, sum: 0 };
+                accStats[acc].count++;
+                accStats[acc].sum += sum;
+            }
+        }
+        
+        function renderStatsTable(title, data, totalSum) {
+            if (Object.keys(data).length === 0) return '';
+            let rows = '';
+            for (let [key, val] of Object.entries(data)) {
+                let percent = (totalSum > 0) ? (val.sum / totalSum * 100).toFixed(2) : '0.00';
+                rows += `<tr><td style="white-space:normal; word-break:break-word;">${escapeHtml(key)}</td><td class="number">${val.count}</td><td class="number">${formatNumber(val.sum, 2)}</td><td class="number">${percent}%</td></tr>`;
+            }
+            let totalCount = Object.values(data).reduce((a, b) => a + b.count, 0);
+            rows += `<tr class="total-row"><td><strong>Всего</strong></td><td class="number"><strong>${totalCount}</strong></td><td class="number"><strong>${formatNumber(totalSum, 2)}</strong></td><td class="number"><strong>100%</strong></td></tr>`;
+            return `<div class="stats-table-wrapper"><table class="stats-table"><thead><tr><th colspan="4">${title}</th></tr><tr><th>Наименование</th><th>Количество</th><th>Сумма</th><th>%</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+        }
+        
+        let totalSumNom = Object.values(nomStats).reduce((a, b) => a + b.sum, 0);
+        let totalSumCat = Object.values(catStats).reduce((a, b) => a + b.sum, 0);
+        let totalSumAcc = Object.values(accStats).reduce((a, b) => a + b.sum, 0);
+        
+        const allContractsContainer = document.getElementById('allContractsStatsContainer');
+        if (allContractsContainer) {
+            allContractsContainer.innerHTML = renderStatsTable('Номенклатура', nomStats, totalSumNom) + 
+                                              renderStatsTable('Категория', catStats, totalSumCat) + 
+                                              renderStatsTable('Учет в НУ', accStats, totalSumAcc);
+        }
+        if (allContractsStatsModal) allContractsStatsModal.style.display = 'block';
+    }
+    
+    function loadCategoriesFromStorage() {
+        let saved = localStorage.getItem('categoriesList');
+        if (saved) { categoriesList = JSON.parse(saved); }
+        else { categoriesList = []; saveCategoriesToStorage(); }
+    }
+    function saveCategoriesToStorage() { localStorage.setItem('categoriesList', JSON.stringify(categoriesList)); }
+    function addNewCategory(name) { if(!name||!name.trim()) return false; let t=name.trim(); if(!categoriesList.includes(t)){ categoriesList.push(t); categoriesList.sort(); saveCategoriesToStorage(); return true; } return false; }
+    function deleteCategory(name) { let i=categoriesList.indexOf(name); if(i!==-1){ categoriesList.splice(i,1); saveCategoriesToStorage(); for(let rid in subRecords){ for(let item of subRecords[rid]){ if(item.category===name) item.category=''; } } saveToLocalStorage(); return true; } return false; }
+    function getCategories() { return categoriesList; }
+    
+    function loadSuppliersFromStorage() {
+        let saved = localStorage.getItem('suppliersList');
+        if (saved) { suppliersList = JSON.parse(saved); }
+        else { suppliersList = []; saveSuppliersToStorage(); }
+    }
+    function saveSuppliersToStorage() { localStorage.setItem('suppliersList', JSON.stringify(suppliersList)); }
+    function addNewSupplier(name) { if(!name||!name.trim()) return false; let t=name.trim(); if(!suppliersList.includes(t)){ suppliersList.push(t); suppliersList.sort(); saveSuppliersToStorage(); return true; } return false; }
+    function deleteSupplier(name) { 
+        let i = suppliersList.indexOf(name); 
+        if(i !== -1){ 
+            suppliersList.splice(i,1); 
+            saveSuppliersToStorage(); 
+            for(let rid in subRecords){ 
+                for(let item of subRecords[rid]){ 
+                    if(item.supplier === name) item.supplier = ''; 
+                } 
+            } 
+            saveToLocalStorage(); 
+            return true; 
+        } 
+        return false; 
+    }
+    function getSuppliers() { return suppliersList; }
+    
+    function escapeHtml(str) { 
+        if (str === undefined || str === null) return ''; 
+        return String(str)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+    
+    function formatNumberSimple(num, decimals = 2) {
+        if (num === undefined || num === null || num === '') return '';
+        let n = parseFloat(String(num).replace(/,/g, '.'));
+        if (isNaN(n)) return String(num);
+        return n.toLocaleString('ru-RU', { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+    }
+    
+    function formatExcelDate(value) {
+        if (!value) return '';
+        if (typeof value === 'number') {
+            let excelEpoch = new Date(1899, 11, 30);
+            let date = new Date(excelEpoch.getTime() + value * 86400000);
+            let day = date.getDate().toString().padStart(2, '0');
+            let month = (date.getMonth() + 1).toString().padStart(2, '0');
+            let year = date.getFullYear();
+            if (year > 1900) return `${day}.${month}.${year}`;
+        }
+        let str = String(value);
+        let parts = str.split(/[\.\-\/]/);
+        if (parts.length === 3) {
+            let day = parts[0].padStart(2, '0');
+            let month = parts[1].padStart(2, '0');
+            let year = parts[2];
+            if (year.length === 2) year = '20' + year;
+            if (day > 0 && day <= 31 && month > 0 && month <= 12 && year > 1900) {
+                return `${day}.${month}.${year}`;
+            }
+        }
+        let date = new Date(str);
+        if (!isNaN(date.getTime())) {
+            let day = date.getDate().toString().padStart(2, '0');
+            let month = (date.getMonth() + 1).toString().padStart(2, '0');
+            let year = date.getFullYear();
+            if (year > 1900) return `${day}.${month}.${year}`;
+        }
+        return str;
+    }
+    
+    function showCategoriesManager() {
+        let overlay = document.createElement('div'); overlay.className = 'overlay';
+        let dialog = document.createElement('div'); dialog.className = 'categories-modal';
+        dialog.innerHTML = `<h3>Управление категориями</h3><div class="add-cat"><input type="text" id="newCatName" placeholder="Новая категория"><button id="addCatBtn">➕ Добавить</button></div><div id="categoriesListContainer"></div><button class="close-dialog-btn" id="closeCatBtn">Закрыть</button>`;
+        document.body.appendChild(overlay); document.body.appendChild(dialog);
+        
+        function render() {
+            let container = dialog.querySelector('#categoriesListContainer');
+            if (categoriesList.length === 0) {
+                container.innerHTML = '<p style="color:#999; text-align:center;">Нет категорий. Добавьте первую.</p>';
+                return;
+            }
+            let html = '<ul class="list-container">';
+            for (let i = 0; i < categoriesList.length; i++) {
+                let cat = categoriesList[i];
+                html += `<li><span>${escapeHtml(cat)}</span><button class="delete-item" data-index="${i}">🗑</button></li>`;
+            }
+            html += '</ul>';
+            container.innerHTML = html;
+            
+            container.querySelectorAll('.delete-item').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    let idx = parseInt(btn.dataset.index);
+                    let catName = categoriesList[idx];
+                    if (confirm(`Удалить категорию "${catName}"? Все позиции с этой категорией очистятся.`)) {
+                        deleteCategory(catName);
+                        render();
+                        if (currentSubId) renderSub();
+                    }
+                });
+            });
+        }
+        render();
+        
+        dialog.querySelector('#addCatBtn').onclick = () => {
+            let inp = dialog.querySelector('#newCatName');
+            let newName = inp.value.trim();
+            if (newName) {
+                if (addNewCategory(newName)) {
+                    inp.value = '';
+                    render();
+                    if (currentSubId) renderSub();
+                } else {
+                    alert('Такая категория уже существует');
+                }
+            } else {
+                alert('Введите название');
+            }
+        };
+        dialog.querySelector('#closeCatBtn').onclick = () => { overlay.remove(); dialog.remove(); };
+    }
+    
+    function showSuppliersManager() {
+        let overlay = document.createElement('div'); overlay.className = 'overlay';
+        let dialog = document.createElement('div'); dialog.className = 'suppliers-modal';
+        dialog.innerHTML = `<h3>Управление поставщиками</h3><div class="add-supplier"><input type="text" id="newSupName" placeholder="Новый поставщик"><button id="addSupBtn">➕ Добавить</button></div><div id="suppliersListContainer"></div><button class="close-dialog-btn" id="closeSupBtn">Закрыть</button>`;
+        document.body.appendChild(overlay); document.body.appendChild(dialog);
+        
+        function render() {
+            let container = dialog.querySelector('#suppliersListContainer');
+            if (suppliersList.length === 0) {
+                container.innerHTML = '<p style="color:#999; text-align:center;">Нет поставщиков. Добавьте первого.</p>';
+                return;
+            }
+            let html = '<ul class="list-container">';
+            for (let i = 0; i < suppliersList.length; i++) {
+                let sup = suppliersList[i];
+                html += `<li><span>${escapeHtml(sup)}</span><button class="delete-item" data-index="${i}">🗑</button></li>`;
+            }
+            html += '</ul>';
+            container.innerHTML = html;
+            
+            container.querySelectorAll('.delete-item').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    let idx = parseInt(btn.dataset.index);
+                    let supplierName = suppliersList[idx];
+                    if (confirm(`Удалить поставщика "${supplierName}"? Все позиции с этим поставщиком очистятся.`)) {
+                        deleteSupplier(supplierName);
+                        render();
+                        if (currentSubId) renderSub();
+                    }
+                });
+            });
+        }
+        render();
+        
+        dialog.querySelector('#addSupBtn').onclick = () => {
+            let inp = dialog.querySelector('#newSupName');
+            let newName = inp.value.trim();
+            if (newName) {
+                if (addNewSupplier(newName)) {
+                    inp.value = '';
+                    render();
+                    if (currentSubId) renderSub();
+                } else {
+                    alert('Такой поставщик уже существует');
+                }
+            } else {
+                alert('Введите название');
+            }
+        };
+        dialog.querySelector('#closeSupBtn').onclick = () => { overlay.remove(); dialog.remove(); };
+    }
+    
+    function generateId(){ return Date.now()+'_'+Math.random().toString(36).substring(2,10); }
+    function createEmptyRecord(){ let r={id:generateId()}; FIELD_NAMES.forEach(f=>r[f]=''); return r; }
+    function createEmptySubItem(num=''){ return {num:num.toString(), product:'', unit:'', quantity:'', price:'', sum:'', supplier:'', nomenclature:'', category:'', accounting:''}; }
+    function saveToLocalStorage(){ localStorage.setItem('mainRecords',JSON.stringify(allRecords)); localStorage.setItem('subRecords',JSON.stringify(subRecords)); }
+    function loadFromLocalStorage(){
+        let saved=localStorage.getItem('mainRecords');
+        allRecords=saved?JSON.parse(saved):[createEmptyRecord(),createEmptyRecord()];
+        saved=localStorage.getItem('subRecords');
+        subRecords=saved?JSON.parse(saved):{};
+        if(!allRecords.length) allRecords=[createEmptyRecord()];
+        loadCategoriesFromStorage();
+        loadSuppliersFromStorage();
+        updateAllCalculations();
+        applyFilter();
+    }
+    function isDropdownColumn(idx){ let f=FIELD_NAMES[idx]; return f==='stage'||f==='recordType'; }
+    function getEditorHtml(v,idx){
+        let val = (v===undefined||v===null)?'':String(v);
+        if(!isDropdownColumn(idx)) return `<input type="text" value="${escapeHtml(val)}">`;
+        let opts=FIELD_NAMES[idx]==='stage'?STAGE_OPTIONS:TYPE_OPTIONS;
+        let html='<select>'; opts.forEach(o=>html+=`<option value="${escapeHtml(o)}" ${o===val?'selected':''}>${escapeHtml(o)}</option>`);
+        return html+'</select>';
+    }
+    function getGlobalIndex(row){ let i=Array.from(tbody.children).indexOf(row); return i===-1?null:(currentPage-1)*rowsPerPage+i; }
+    function updateRecord(cell,val){
+        let row=cell.closest('tr'), idx=getGlobalIndex(row);
+        if(idx!==null){
+            let realIdx = allRecords.findIndex(r => r.id === filteredRecords[idx].id);
+            if(realIdx !== -1){ 
+                let f = FIELD_NAMES[cell.cellIndex]; 
+                if(f) allRecords[realIdx][f] = val; 
+                updateCalculationsForRecord(allRecords[realIdx]);
+                saveToLocalStorage();
+                applyFilter();
+            }
+        }
+    }
+    
+    function getDisplayValue(rec, fieldName, index) {
+        let value = rec[fieldName] || '';
+        
+        if (NUMERIC_FIELDS.includes(fieldName)) {
+            if (fieldName === 'profitability' && value === '—') return '—';
+            let num = parseNumberFromString(value);
+            if (!isNaN(num) && num !== 0) {
+                return formatNumber(num, 2);
+            }
+            return value;
+        }
+        
+        if (fieldName === 'stage') {
+            return getStageBadge(value);
+        }
+        
+        if (fieldName === 'recordType') {
+            return getRecordTypeBadge(value);
+        }
+        
+        return value;
+    }
+    
+    function renderTable(){
+        let start=(currentPage-1)*rowsPerPage, page=filteredRecords.slice(start,start+rowsPerPage);
+        tbody.innerHTML='';
+        for(let rec of page){
+            let tr=document.createElement('tr');
+            for(let i=0; i<FIELD_NAMES.length; i++){ 
+                let f = FIELD_NAMES[i];
+                let td=document.createElement('td'); 
+                if (NUMERIC_FIELDS.includes(f)) {
+                    td.className = 'numeric-cell';
+                }
+                let displayValue = getDisplayValue(rec, f, i);
+                td.innerHTML = displayValue;
+                tr.appendChild(td); 
+            }
+            let delTd=document.createElement('td'); delTd.style.textAlign='center';
+            let delBtn=document.createElement('button'); delBtn.innerText='🗑'; delBtn.className='delete-btn'; delTd.appendChild(delBtn); tr.appendChild(delTd);
+            let specTd=document.createElement('td'); specTd.style.textAlign='center';
+            let specBtn=document.createElement('button'); specBtn.innerText='📋 Спецификация'; specBtn.className='spec-btn'; specBtn.dataset.id=rec.id; specTd.appendChild(specBtn); tr.appendChild(specTd);
+            tbody.appendChild(tr);
+        }
+        let total=filteredRecords.length, pages=Math.max(1,Math.ceil(total/rowsPerPage));
+        recordCounterSpan.innerText=`📄 Всего: ${total} · Показано: ${page.length} · Стр. ${currentPage} из ${pages}`;
+        pageInfoSpan.innerText=`Страница ${currentPage} из ${pages}`;
+        prevBtn.disabled=currentPage===1; nextBtn.disabled=currentPage>=pages;
+    }
+    
+    function finishEdit(){ 
+        if(!activeCell) return;
+        let ed = activeCell.querySelector('input,select'); 
+        if(ed){ 
+            let newValue = ed.value;
+            let cell = activeCell;
+            let row = cell.closest('tr');
+            let idx = Array.from(tbody.children).indexOf(row);
+            if(idx !== -1 && idx < filteredRecords.length){
+                let realIdx = allRecords.findIndex(r => r.id === filteredRecords[idx].id);
+                if(realIdx !== -1){
+                    let f = FIELD_NAMES[cell.cellIndex];
+                    if(f) allRecords[realIdx][f] = newValue;
+                    updateCalculationsForRecord(allRecords[realIdx]);
+                    saveToLocalStorage();
+                    applyFilter();
+                }
+            }
+            let f = FIELD_NAMES[cell.cellIndex];
+            if (NUMERIC_FIELDS.includes(f)) {
+                let num = parseNumberFromString(newValue);
+                cell.innerText = formatNumber(num, 2);
+            } else if (f === 'stage') {
+                cell.innerHTML = getStageBadge(newValue);
+            } else if (f === 'recordType') {
+                cell.innerHTML = getRecordTypeBadge(newValue);
+            } else {
+                cell.innerText = newValue;
+            }
+        }
+        activeCell.classList.remove('editing'); 
+        activeCell = null; 
+    }
+    
+    function makeEditable(cell){
+        if(activeCell === cell) return; 
+        if(activeCell) finishEdit();
+        let last = document.querySelector('#dataTable thead th:last-child');
+        if(last && (last.innerText === 'Удалить' || last.innerText === 'Спецификация') && cell.cellIndex >= FIELD_NAMES.length) return;
+        activeCell = cell; 
+        
+        let val = cell.innerText;
+        if (cell.cellIndex === FIELD_NAMES.indexOf('stage')) {
+            let stageBadge = cell.querySelector('.stage-badge');
+            if (stageBadge) val = stageBadge.innerText;
+        }
+        if (cell.cellIndex === FIELD_NAMES.indexOf('recordType')) {
+            let recordTypeBadge = cell.querySelector('.recordtype-badge');
+            if (recordTypeBadge) val = recordTypeBadge.innerText;
+        }
+        
+        cell.classList.add('editing'); 
+        cell.innerHTML = getEditorHtml(val, cell.cellIndex);
+        let ed = cell.querySelector('input,select'); 
+        if(ed){
+            ed.focus(); 
+            if(ed.tagName === 'INPUT') ed.select();
+            let save = () => finishEdit();
+            ed.addEventListener('blur', save);
+            if(ed.tagName === 'SELECT') ed.addEventListener('change', () => setTimeout(save, 10));
+            if(ed.tagName === 'INPUT') ed.addEventListener('keypress', e => { if(e.key === 'Enter'){ e.preventDefault(); save(); } });
+        }
+    }
+    
+    tbody.addEventListener('dblclick',e=>{let t=e.target; if(t.classList?.contains('delete-btn')||t.classList?.contains('spec-btn')) return; while(t&&t.tagName!=='TD') t=t.parentElement; if(t?.tagName==='TD'&&t.cellIndex<FIELD_NAMES.length) makeEditable(t);});
+    document.addEventListener('click',e=>{if(!document.getElementById('dataTable').contains(e.target)&&activeCell) finishEdit();});
+    document.getElementById('addRowBtn').addEventListener('click',()=>{allRecords.push(createEmptyRecord()); updateAllCalculations(); saveToLocalStorage(); applyFilter();});
+    tbody.addEventListener('click',e=>{if(e.target.classList?.contains('delete-btn')){let row=e.target.closest('tr'); let idx=Array.from(tbody.children).indexOf(row); if(idx!==-1&&idx<filteredRecords.length){let id=filteredRecords[idx].id; let realIdx=allRecords.findIndex(r=>r.id===id); if(realIdx!==-1&&allRecords.length>1){if(confirm('Удалить запись?')){allRecords.splice(realIdx,1); delete subRecords[id]; if(!allRecords.length) allRecords=[createEmptyRecord()]; saveToLocalStorage(); applyFilter();}} else if(allRecords.length===1) alert('Нельзя удалить последнюю запись.');}}});
+    document.getElementById('resetBtn').addEventListener('click',()=>{if(confirm('Сбросить все данные?')){allRecords=[createEmptyRecord()]; subRecords={}; saveToLocalStorage(); applyFilter();}});
+    rowsPerPageSelect.addEventListener('change',()=>{rowsPerPage=parseInt(rowsPerPageSelect.value); currentPage=1; renderTable();});
+    prevBtn.addEventListener('click',()=>{if(currentPage>1){currentPage--; renderTable();}});
+    nextBtn.addEventListener('click',()=>{let mp=Math.ceil(filteredRecords.length/rowsPerPage); if(currentPage<mp){currentPage++; renderTable();}});
+    if (stageFilter) {
+        stageFilter.addEventListener('change',()=>{currentFilter=stageFilter.value; applyFilter();});
+    }
+    document.getElementById('exportBtn').addEventListener('click',()=>{let h=['Дата','Номер ЕИС','Номер договора','Регион заказчика','Заказчик','Начальная цена','Цена договора','Расходы в НУ','Не учитываемые в НУ','Налог','Прибыль от продаж','Рентабельность, %','Оплата','Дни','Этап','Тип записи']; let rows=[h]; allRecords.forEach(r=>rows.push(FIELD_NAMES.map(f=>{
+        let val = r[f] || '';
+        if (f === 'profitability' && val === '—') return '—';
+        if (NUMERIC_FIELDS.includes(f) && val !== '—') {
+            let num = parseNumberFromString(val);
+            if (!isNaN(num)) return num.toString();
+        }
+        return val;
+    }))); let csv=rows.map(r=>r.map(c=>`"${String(c).replace(/"/g,'""')}"`).join(';')).join('\n'); let blob=new Blob(["\uFEFF"+csv],{type:'text/csv;charset=utf-8'}); let a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='specification.csv'; a.click(); URL.revokeObjectURL(a.href);});
+    
+    // Кнопки резервного копирования
+    document.getElementById('backupBtn').addEventListener('click', backupData);
+    document.getElementById('restoreBtn').addEventListener('click', restoreData);
+    
+    if (showStageStatsBtn) showStageStatsBtn.addEventListener('click', openStageStatsModal);
+    if (closeStageStatsBtn) closeStageStatsBtn.addEventListener('click', closeStageStatsModal);
+    if (applyDateFilterBtn) applyDateFilterBtn.addEventListener('click', applyDateFilter);
+    if (exportStageStatsBtn) exportStageStatsBtn.addEventListener('click', exportStageStatsToExcel);
+    window.addEventListener('click', e => { if (e.target === stageStatsModal) closeStageStatsModal(); });
+    
+    if (showFinancialReportBtn) showFinancialReportBtn.addEventListener('click', openFinancialReport);
+    if (closeFinancialReportBtn) closeFinancialReportBtn.addEventListener('click', closeFinancialReport);
+    if (applyFinancialFilterBtn) applyFinancialFilterBtn.addEventListener('click', applyFinancialFilter);
+    if (exportFinancialReportBtn) exportFinancialReportBtn.addEventListener('click', exportFinancialReportToExcel);
+    window.addEventListener('click', e => { if (e.target === financialReportModal) closeFinancialReport(); });
+    
+    if (showAllContractsStatsBtn) {
+        showAllContractsStatsBtn.addEventListener('click', () => { renderAllContractsStats(); });
+    }
+    if (closeAllContractsStatsBtn) {
+        closeAllContractsStatsBtn.addEventListener('click', () => {
+            if (allContractsStatsModal) allContractsStatsModal.style.display = 'none';
+        });
+    }
+    if (allContractsStatsModal) {
+        window.addEventListener('click', e => { if (e.target === allContractsStatsModal) allContractsStatsModal.style.display = 'none'; });
+    }
+
+    document.getElementById('importMainExcelBtn').addEventListener('click', () => {
+        let input = document.createElement('input'); input.type='file'; input.accept='.xlsx, .xls';
+        input.onchange = async function(e){
+            let file=e.target.files[0]; if(!file) return;
+            let data=await file.arrayBuffer(); let workbook=XLSX.read(data); let sheet=workbook.Sheets[workbook.SheetNames[0]];
+            let rows=XLSX.utils.sheet_to_json(sheet,{header:1,defval:''});
+            if(!rows||rows.length<3){ alert('Файл должен содержать минимум 3 строки'); return; }
+            
+            let importedCount = 0;
+            for(let i = 2; i < rows.length; i++){
+                let row = rows[i];
+                
+                let date = formatExcelDate(row[1]);
+                let eisNum = row[3] || '';
+                let contractNum = row[2] || '';
+                let region = row[4] || '';
+                let customer = row[5] || '';
+                let startPrice = row[6] || '';
+                let contractPrice = row[7] || '';
+                let paymentDate = formatExcelDate(row[15]);
+                
+                if(!date && !eisNum && !contractNum && !region && !customer && !startPrice && !contractPrice && !paymentDate) continue;
+                
+                let newRecord = createEmptyRecord();
+                newRecord.date = date;
+                newRecord.eis = String(eisNum).trim();
+                newRecord.contract = String(contractNum).trim();
+                newRecord.region = String(region).trim();
+                newRecord.customer = String(customer).trim();
+                newRecord.startPrice = formatNumberSimple(startPrice, 2);
+                newRecord.contractPrice = formatNumberSimple(contractPrice, 2);
+                newRecord.payment = paymentDate;
+                
+                allRecords.push(newRecord);
+                importedCount++;
+            }
+            
+            if(importedCount > 0){
+                updateAllCalculations();
+                saveToLocalStorage();
+                applyFilter();
+                alert(`Импортировано ${importedCount} записей`);
+            } else {
+                alert('Не найдено данных для импорта');
+            }
+        };
+        input.click();
+    });
+
+    const modal = document.getElementById('specModal'), modalTitle = document.getElementById('modalTitle'), closeBtn = document.getElementById('closeModalBtn');
+    const addSubBtn = document.getElementById('addSubRowBtn'), importExcelBtn = document.getElementById('importExcelBtn');
+    const manageCategoriesBtn = document.getElementById('manageCategoriesBtn'), manageSuppliersBtn = document.getElementById('manageSuppliersBtn');
+    const showStatsBtn = document.getElementById('showStatsBtn');
+    const subRowsSelect = document.getElementById('subRowsPerPage'), subBody = document.getElementById('subTableBody');
+    const subPrev = document.getElementById('subPrevBtn'), subNext = document.getElementById('subNextBtn'), subPageSpan = document.getElementById('subPageInfo');
+    const statsModal = document.getElementById('statsModal'), closeStatsBtn = document.getElementById('closeStatsBtn'), statsContainer = document.getElementById('statsContainer');
+    let currentSubId = null, currentSubPage = 1, subRows = 10;
+    const ACC_OPTS = ['Да','Нет'];
+    
+    function getSubItems(id){ if(!subRecords[id]) subRecords[id]=[]; return subRecords[id]; }
+    
+    function parseNumberForSub(val){
+        if(!val) return 0;
+        let num = parseFloat(String(val).replace(/\s/g,'').replace(/,/g,'.'));
+        return isNaN(num) ? 0 : num;
+    }
+    
+    function getSubEditor(v, field) {
+        let val = (v === undefined || v === null) ? '' : String(v);
+        if (field === 'nomenclature') {
+            let s = '<select>'; NOM_OPTS.forEach(o => s += `<option value="${escapeHtml(o)}" ${o === val ? 'selected' : ''}>${escapeHtml(o)}</option>`); return s + '</select>';
+        }
+        if (field === 'supplier') {
+            let suppliers = getSuppliers();
+            let s = '<select>';
+            if (suppliers.length === 0) { s += '<option value="">-- нет поставщиков --</option>'; }
+            else { suppliers.forEach(c => s += `<option value="${escapeHtml(c)}" ${c === val ? 'selected' : ''}>${escapeHtml(c)}</option>`); }
+            return s + '</select>';
+        }
+        if (field === 'category') {
+            let categories = getCategories();
+            let s = '<select>';
+            if (categories.length === 0) { s += '<option value="">-- нет категорий --</option>'; }
+            else { categories.forEach(c => s += `<option value="${escapeHtml(c)}" ${c === val ? 'selected' : ''}>${escapeHtml(c)}</option>`); }
+            return s + '</select>';
+        }
+        if (field === 'accounting') { let s = '<select>'; ACC_OPTS.forEach(o => s += `<option value="${escapeHtml(o)}" ${o === val ? 'selected' : ''}>${escapeHtml(o)}</option>`); return s + '</select>'; }
+        return `<input type="text" value="${escapeHtml(val)}">`;
+    }
+    
+    function finishSubEdit(cell, field, idx, itemsArr) {
+        let ed = cell.querySelector('input,select');
+        if (ed) {
+            let nv = ed.value;
+            itemsArr[idx][field] = nv;
+            saveToLocalStorage();
+            cell.innerText = nv;
+            cell.classList.remove('editing-sub');
+            cell.dataset.field = field;
+            cell.dataset.idx = idx;
+        }
+    }
+    
+    function renderSub(){
+        if(!currentSubId || !subBody) return;
+        let items = getSubItems(currentSubId), start=(currentSubPage-1)*subRows, page=items.slice(start,start+subRows);
+        subBody.innerHTML = '';
+        for(let i=0;i<page.length;i++){
+            let it=page[i], gi=start+i;
+            let tr = document.createElement('tr');
+            tr.innerHTML = `<td class="sub-cell" data-field="num" data-idx="${gi}">${escapeHtml(it.num)}<\/td>
+                <td class="sub-cell" data-field="product" data-idx="${gi}">${escapeHtml(it.product)}<\/td>
+                <td class="sub-cell" data-field="unit" data-idx="${gi}">${escapeHtml(it.unit)}<\/td>
+                <td class="sub-cell numeric" data-field="quantity" data-idx="${gi}">${escapeHtml(it.quantity)}<\/td>
+                <td class="sub-cell numeric" data-field="price" data-idx="${gi}">${escapeHtml(it.price)}<\/td>
+                <td class="sub-cell numeric" data-field="sum" data-idx="${gi}">${escapeHtml(it.sum)}<\/td>
+                <td class="sub-cell" data-field="supplier" data-idx="${gi}">${escapeHtml(it.supplier)}<\/td>
+                <td class="sub-cell" data-field="nomenclature" data-idx="${gi}">${escapeHtml(it.nomenclature)}<\/td>
+                <td class="sub-cell" data-field="category" data-idx="${gi}">${escapeHtml(it.category)}<\/td>
+                <td class="sub-cell" data-field="accounting" data-idx="${gi}">${escapeHtml(it.accounting)}<\/td>
+                <td style="text-align:center"><button class="sub-delete-btn" data-idx="${gi}">🗑<\/button><\/td>`;
+            subBody.appendChild(tr);
+        }
+        
+        document.querySelectorAll('#subTable .sub-cell').forEach(cell => {
+            cell.addEventListener('dblclick', function(e) {
+                e.stopPropagation();
+                let td = this;
+                let field = td.dataset.field;
+                let idx = parseInt(td.dataset.idx);
+                let itemsArr = getSubItems(currentSubId);
+                if(!itemsArr[idx]) return;
+                let old = itemsArr[idx][field];
+                td.classList.add('editing-sub');
+                td.innerHTML = getSubEditor(old, field);
+                let ed = td.querySelector('input,select');
+                if(ed){
+                    ed.focus();
+                    if(ed.tagName === 'INPUT') ed.select();
+                    let save = function() {
+                        finishSubEdit(td, field, idx, itemsArr);
+                    };
+                    ed.addEventListener('blur', save);
+                    if(ed.tagName === 'SELECT') {
+                        ed.addEventListener('change', function() {
+                            setTimeout(save, 50);
+                        });
+                    }
+                    if(ed.tagName === 'INPUT') {
+                        ed.addEventListener('keypress', function(e) {
+                            if(e.key === 'Enter'){ 
+                                e.preventDefault(); 
+                                save();
+                            }
+                        });
+                    }
+                }
+            });
+        });
+        
+        let total = items.length, pages = Math.max(1, Math.ceil(total/subRows));
+        if(subPageSpan) subPageSpan.innerText = `Страница ${currentSubPage} из ${pages}`;
+        if(subPrev) subPrev.disabled = (currentSubPage === 1);
+        if(subNext) subNext.disabled = (currentSubPage >= pages);
+    }
+    
+    function renderSpecStats() {
+        if (!currentSubId) return;
+        let items = getSubItems(currentSubId);
+        
+        let nomStats = {};
+        NOM_OPTS.forEach(n => nomStats[n] = { count: 0, sum: 0 });
+        let totalSumNom = 0;
+        for (let item of items) {
+            let sum = parseNumberForSub(item.sum);
+            totalSumNom += sum;
+            let nom = item.nomenclature || '';
+            if (nomStats[nom]) { nomStats[nom].count++; nomStats[nom].sum += sum; }
+            else { nomStats[nom] = { count: 1, sum: sum }; }
+        }
+        
+        let catStats = {};
+        let totalSumCat = 0;
+        for (let item of items) {
+            let sum = parseNumberForSub(item.sum);
+            totalSumCat += sum;
+            let cat = item.category || 'Не указана';
+            if (!catStats[cat]) catStats[cat] = { count: 0, sum: 0 };
+            catStats[cat].count++; catStats[cat].sum += sum;
+        }
+        
+        let accStats = {};
+        let totalSumAcc = 0;
+        for (let item of items) {
+            let sum = parseNumberForSub(item.sum);
+            totalSumAcc += sum;
+            let acc = item.accounting || 'Не указан';
+            if (!accStats[acc]) accStats[acc] = { count: 0, sum: 0 };
+            accStats[acc].count++; accStats[acc].sum += sum;
+        }
+        
+        function renderStatsTable(title, data, totalSum) {
+            if (Object.keys(data).length === 0) return '';
+            let rows = '';
+            for (let [key, val] of Object.entries(data)) {
+                let percent = (totalSum > 0) ? (val.sum / totalSum * 100).toFixed(2) : '0.00';
+                rows += `<tr><td style="white-space:normal; word-break:break-word;">${escapeHtml(key)}<\/td><td class="number">${val.count}<\/td><td class="number">${formatNumber(val.sum, 2)}<\/td><td class="number">${percent}%<\/td></tr>`;
+            }
+            let totalCount = Object.values(data).reduce((a, b) => a + b.count, 0);
+            rows += `<tr class="total-row"><td><strong>Всего</strong><\/td><td class="number"><strong>${totalCount}<\/strong><\/td><td class="number"><strong>${formatNumber(totalSum, 2)}<\/strong><\/td><td class="number"><strong>100%<\/strong><\/td><\/tr>`;
+            return `<div class="stats-table-wrapper"><table class="stats-table"><thead><tr><th colspan="4">${title}</th><tr><tr><th>Наименование</th><th>Количество</th><th>Сумма</th><th>%</th></tr></thead><tbody>${rows}</tbody></td></div>`;
+        }
+        
+        statsContainer.innerHTML = renderStatsTable('Номенклатура', nomStats, totalSumNom) + 
+                                   renderStatsTable('Категория', catStats, totalSumCat) + 
+                                   renderStatsTable('Учет в НУ', accStats, totalSumAcc);
+    }
+    
+    function showStats() {
+        if (!currentSubId) {
+            alert('Сначала откройте спецификацию для нужной записи');
+            return;
+        }
+        renderSpecStats();
+        statsModal.style.display = 'block';
+    }
+    
+    function closeStatsModal() {
+        statsModal.style.display = 'none';
+    }
+    
+    function openSpec(id){ 
+        currentSubId = id; 
+        let rec = allRecords.find(r => r.id === id); 
+        if(modalTitle) modalTitle.innerText = `Спецификация: ${rec?.contract || 'без договора'}`; 
+        currentSubPage = 1; 
+        renderSub(); 
+        if(modal) modal.style.display = 'block'; 
+    }
+    
+    tbody.addEventListener('click', e => { if(e.target.classList?.contains('spec-btn')){ let id = e.target.dataset.id; if(id) openSpec(id); } });
+    if(addSubBtn) addSubBtn.addEventListener('click', () => { if(!currentSubId) return; if(!subRecords[currentSubId]) subRecords[currentSubId] = []; let n = subRecords[currentSubId].length + 1; subRecords[currentSubId].push(createEmptySubItem(n)); saveToLocalStorage(); let tp = Math.ceil(subRecords[currentSubId].length / subRows); currentSubPage = tp; renderSub(); });
+    if(subBody) subBody.addEventListener('click', e => { if(e.target.classList?.contains('sub-delete-btn')){ let idx = parseInt(e.target.dataset.idx); if(!isNaN(idx) && subRecords[currentSubId] && subRecords[currentSubId][idx]){ subRecords[currentSubId].splice(idx, 1); subRecords[currentSubId].forEach((it, i) => it.num = (i+1).toString()); saveToLocalStorage(); let tp = Math.ceil(subRecords[currentSubId].length / subRows); if(currentSubPage > tp && tp >= 1) currentSubPage = tp; renderSub(); } } });
+    if(subRowsSelect) subRowsSelect.addEventListener('change', () => { subRows = parseInt(subRowsSelect.value); currentSubPage = 1; renderSub(); });
+    if(subPrev) subPrev.addEventListener('click', () => { if(currentSubPage > 1){ currentSubPage--; renderSub(); } });
+    if(subNext) subNext.addEventListener('click', () => { if(!currentSubId) return; let mp = Math.ceil(getSubItems(currentSubId).length / subRows); if(currentSubPage < mp){ currentSubPage++; renderSub(); } });
+    if(manageCategoriesBtn) manageCategoriesBtn.addEventListener('click', () => { showCategoriesManager(); });
+    if(manageSuppliersBtn) manageSuppliersBtn.addEventListener('click', () => { showSuppliersManager(); });
+    if(showStatsBtn) showStatsBtn.addEventListener('click', () => { showStats(); });
+    if(closeStatsBtn) closeStatsBtn.addEventListener('click', closeStatsModal);
+    window.addEventListener('click', e => { if(e.target === statsModal) closeStatsModal(); });
+    
+    function closeModal() {
+        if (modal) modal.style.display = 'none';
+        if (currentSubId) {
+            let items = getSubItems(currentSubId);
+            let sumYes = 0, sumNo = 0;
+            for (let item of items) {
+                let sum = parseNumberForSub(item.sum);
+                if (item.accounting === 'Да') sumYes += sum;
+                else if (item.accounting === 'Нет') sumNo += sum;
+            }
+            function formatSum(val) { 
+                return formatNumber(val, 2); 
+            }
+            let recordIndex = allRecords.findIndex(r => r.id === currentSubId);
+            if (recordIndex !== -1) {
+                allRecords[recordIndex].expensesNu = formatSum(sumYes);
+                allRecords[recordIndex].notInNu = formatSum(sumNo);
+                updateCalculationsForRecord(allRecords[recordIndex]);
+                saveToLocalStorage();
+                applyFilter();
+            }
+        }
+        currentSubId = null;
+    }
+    
+    if(closeBtn) closeBtn.addEventListener('click', closeModal);
+    window.addEventListener('click', e => { if(e.target === modal) closeModal(); });
+    
+    function showMappingDialog(rows, onConfirm) {
+        let overlay = document.createElement('div'); overlay.className = 'overlay';
+        let dialog = document.createElement('div'); dialog.className = 'mapping-dialog';
+        dialog.innerHTML = `<h3>Настройка соответствия колонок</h3><p>Выберите колонки Excel (индексация с 0):</p>
+            <label>Товар, работа, услуга (B → индекс 1):</label><select id="map_product"></select>
+            <label>Ед. изм. (C → индекс 2):</label><select id="map_unit"></select>
+            <label>Кол-во (D → индекс 3):</label><select id="map_quantity"></select>
+            <label>Цена (E → индекс 4):</label><select id="map_price"></select>
+            <label>Сумма (F → индекс 5):</label><select id="map_sum"></select>
+            <label>Поставщик (G → индекс 6):</label><select id="map_supplier"></select>
+            <div style="display:flex; gap:10px; margin-top:15px;"><button id="map_ok">Импортировать</button><button id="map_cancel">Отмена</button></div>`;
+        document.body.appendChild(overlay); document.body.appendChild(dialog);
+        let maxCols = 0; for(let i=0;i<rows.length;i++) if(rows[i].length>maxCols) maxCols=rows[i].length;
+        let selectHtml = '<option value="">-- не импортировать --</option>';
+        for(let c=0;c<maxCols;c++){ let letter = String.fromCharCode(65+c); selectHtml += `<option value="${c}">${letter} (индекс ${c})</option>`; }
+        ['product','unit','quantity','price','sum','supplier'].forEach(id => { let sel = dialog.querySelector(`#map_${id}`); if(sel) sel.innerHTML = selectHtml; });
+        let defaultMap = { product:1, unit:2, quantity:3, price:4, sum:5, supplier:6 };
+        for(let [key,val] of Object.entries(defaultMap)){ let sel = dialog.querySelector(`#map_${key}`); if(sel && sel.options[val+1]) sel.selectedIndex = val+1; }
+        dialog.querySelector('#map_ok').onclick = () => {
+            let mapping = { product:dialog.querySelector('#map_product').value, unit:dialog.querySelector('#map_unit').value, quantity:dialog.querySelector('#map_quantity').value, price:dialog.querySelector('#map_price').value, sum:dialog.querySelector('#map_sum').value, supplier:dialog.querySelector('#map_supplier').value };
+            overlay.remove(); dialog.remove(); onConfirm(mapping);
+        };
+        dialog.querySelector('#map_cancel').onclick = () => { overlay.remove(); dialog.remove(); };
+    }
+    
+    if (importExcelBtn) {
+        importExcelBtn.addEventListener('click', () => {
+            if (!currentSubId) { alert('Сначала откройте спецификацию для нужной записи'); return; }
+            let input = document.createElement('input'); input.type = 'file'; input.accept = '.xlsx, .xls';
+            input.onchange = async function (e) {
+                let file = e.target.files[0]; if (!file) return;
+                let data = await file.arrayBuffer();
+                let workbook = XLSX.read(data);
+                let sheet = workbook.Sheets[workbook.SheetNames[0]];
+                let rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
+                if (!rows || rows.length < 3) { alert('Файл должен содержать минимум 3 строки'); return; }
+                
+                showMappingDialog(rows, (mapping) => {
+                    let items = getSubItems(currentSubId);
+                    let startIdx = items.length;
+                    let newSuppliers = new Set();
+                    
+                    for (let i = 2; i < rows.length; i++) {
+                        let row = rows[i];
+                        let product = (mapping.product && row[mapping.product] !== undefined && row[mapping.product] !== null) ? String(row[mapping.product]) : '';
+                        let unit = (mapping.unit && row[mapping.unit] !== undefined && row[mapping.unit] !== null) ? String(row[mapping.unit]) : '';
+                        let quantity = (mapping.quantity && row[mapping.quantity] !== undefined && row[mapping.quantity] !== null) ? row[mapping.quantity] : '';
+                        let price = (mapping.price && row[mapping.price] !== undefined && row[mapping.price] !== null) ? row[mapping.price] : '';
+                        let sum = (mapping.sum && row[mapping.sum] !== undefined && row[mapping.sum] !== null) ? row[mapping.sum] : '';
+                        let supplier = (mapping.supplier && row[mapping.supplier] !== undefined && row[mapping.supplier] !== null) ? String(row[mapping.supplier]).trim() : '';
+                        
+                        if (!product && !unit && !quantity && !price && !sum && !supplier) continue;
+                        
+                        if (supplier !== '' && !suppliersList.includes(supplier)) {
+                            newSuppliers.add(supplier);
+                        }
+                        
+                        let newItem = createEmptySubItem(startIdx + items.length + 1);
+                        newItem.product = product;
+                        newItem.unit = unit;
+                        newItem.quantity = formatNumberSimple(quantity, 3);
+                        newItem.price = formatNumberSimple(price, 3);
+                        newItem.sum = formatNumberSimple(sum, 3);
+                        newItem.supplier = supplier;
+                        items.push(newItem);
+                    }
+                    
+                    let addedCount = 0;
+                    for (let sup of newSuppliers) {
+                        if (addNewSupplier(sup)) addedCount++;
+                    }
+                    
+                    if (items.length > startIdx) {
+                        saveToLocalStorage();
+                        let tp = Math.ceil(items.length / subRows);
+                        currentSubPage = tp;
+                        renderSub();
+                    }
+                    
+                    let msg = `Импортировано ${items.length - startIdx} позиций`;
+                    if (addedCount > 0) msg += `\n➕ Добавлено ${addedCount} новых поставщиков в справочник`;
+                    alert(msg);
+                });
+            };
+            input.click();
+        });
+    }
+    
+    loadFromLocalStorage();
+})();
+</script>
+</body>
+</html>
